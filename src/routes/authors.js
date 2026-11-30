@@ -1,27 +1,46 @@
 const express = require('express');
+const authorsService = require('../services/authorsService');
 
 const router = express.Router();
 
-// Datos temporales en memoria (luego los reemplazamos por PostgreSQL)
-const authors = [
-  { id: 1, name: 'Ana García', email: 'ana@example.com', bio: 'Desarrolladora full-stack apasionada por Node.js' },
-  { id: 2, name: 'Carlos Ruiz', email: 'carlos@example.com', bio: 'Escritor técnico especializado en bases de datos' },
-  { id: 3, name: 'María López', email: 'maria@example.com', bio: 'Ingeniera de software con foco en APIs REST' },
-];
-
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
+  const authors = await authorsService.getAll();
   res.status(200).json(authors);
 });
 
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const author = authors.find((a) => a.id === id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID inválido' });
+  }
+
+  const author = await authorsService.getById(id);
 
   if (!author) {
     return res.status(404).json({ error: 'Autor no encontrado' });
   }
 
   res.status(200).json(author);
+});
+
+router.post('/', async (req, res) => {
+  const { name, email, bio } = req.body || {};
+
+  if (typeof name !== 'string' || !name.trim()) {
+    return res.status(400).json({ error: 'El nombre es obligatorio' });
+  }
+  if (typeof email !== 'string' || !email.trim()) {
+    return res.status(400).json({ error: 'El email es obligatorio' });
+  }
+
+  const author = await authorsService.create({
+    name: name.trim(),
+    email: email.trim(),
+    bio,
+  });
+
+  res.status(201).json(author);
 });
 
 module.exports = router;
