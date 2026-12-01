@@ -1,0 +1,429 @@
+# =============================================================================
+# API MiniBlog - Documentación OpenAPI 3.0
+# Describe todas las rutas de la API de authors y posts.
+# Estructura del archivo:
+#   1. info / servers / security : datos generales de la API
+#   2. paths                     : las rutas (endpoints)
+#   3. components                : piezas reutilizables (parámetros, respuestas, schemas)
+# =============================================================================
+openapi: 3.0.3
+
+# -----------------------------------------------------------------------------
+# 1. DATOS GENERALES
+# -----------------------------------------------------------------------------
+info:
+  title: API MiniBlog
+  description: API REST para gestionar autores (authors) y publicaciones (posts) de un blog.
+  version: 1.0.0
+
+# Dirección donde corre la API. Cuando hagas el deploy en Railway,
+# agrega aquí otro servidor con la URL pública.
+servers:
+  - url: http://localhost:3000
+    description: Servidor local
+
+# La API no usa autenticación (login), por eso la lista va vacía.
+security: []
+
+paths:
+  # ===========================================================================
+  # 2. RUTAS
+  # ===========================================================================
+
+  # ---------------------------------------------------------------------------
+  # RUTA RAÍZ
+  # ---------------------------------------------------------------------------
+  /:
+    get:
+      summary: Comprobar que la API funciona
+      responses:
+        '200':
+          description: La API está funcionando
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: API MiniBlog funcionando
+
+  # ---------------------------------------------------------------------------
+  # AUTHORS: listar todos y crear uno nuevo
+  # ---------------------------------------------------------------------------
+  /authors:
+    # GET /authors : lista todos los authors
+    get:
+      summary: Listar todos los authors
+      tags: [Authors]
+      responses:
+        '200':
+          description: Lista de authors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Author'
+    # POST /authors : crea un author (name y email obligatorios)
+    post:
+      summary: Crear un author
+      tags: [Authors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorInput'
+      responses:
+        '201':
+          description: Author creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ---------------------------------------------------------------------------
+  # AUTHORS: obtener, actualizar y eliminar uno por su id
+  # ---------------------------------------------------------------------------
+  /authors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    # GET /authors/{id} : obtiene un author
+    get:
+      summary: Obtener un author por id
+      tags: [Authors]
+      responses:
+        '200':
+          description: Author encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    # PUT /authors/{id} : actualiza un author
+    put:
+      summary: Actualizar un author
+      tags: [Authors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorInput'
+      responses:
+        '200':
+          description: Author actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    # DELETE /authors/{id} : elimina un author y, en cascada, sus posts
+    delete:
+      summary: Eliminar un author (también elimina sus posts)
+      tags: [Authors]
+      responses:
+        '204':
+          description: Author eliminado, sin contenido en la respuesta
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------------------
+  # POSTS: listar todos y crear uno nuevo
+  # ---------------------------------------------------------------------------
+  /posts:
+    # GET /posts : lista todos los posts
+    get:
+      summary: Listar todos los posts
+      tags: [Posts]
+      responses:
+        '200':
+          description: Lista de posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+    # POST /posts : crea un post (title, content y author_id obligatorios)
+    post:
+      summary: Crear un post
+      tags: [Posts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+      responses:
+        '201':
+          description: Post creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  # ---------------------------------------------------------------------------
+  # POSTS: un author junto con todos sus posts
+  # ---------------------------------------------------------------------------
+  /posts/author/{authorId}:
+    # GET /posts/author/{authorId} : devuelve el author y su lista de posts
+    get:
+      summary: Obtener un author con todos sus posts
+      tags: [Posts]
+      parameters:
+        - name: authorId
+          in: path
+          required: true
+          description: Id del author
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Author y su lista de posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostsByAuthor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------------------
+  # POSTS: obtener, actualizar y eliminar uno por su id
+  # ---------------------------------------------------------------------------
+  /posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    # GET /posts/{id} : obtiene un post
+    get:
+      summary: Obtener un post por id
+      tags: [Posts]
+      responses:
+        '200':
+          description: Post encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    # PUT /posts/{id} : actualiza un post
+    put:
+      summary: Actualizar un post
+      tags: [Posts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+      responses:
+        '200':
+          description: Post actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    # DELETE /posts/{id} : elimina un post
+    delete:
+      summary: Eliminar un post
+      tags: [Posts]
+      responses:
+        '204':
+          description: Post eliminado, sin contenido en la respuesta
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# =============================================================================
+# 3. COMPONENTES REUTILIZABLES
+# Las rutas de arriba los usan con $ref para no repetir lo mismo.
+# =============================================================================
+components:
+
+  # ---------------------------------------------------------------------------
+  # PARÁMETROS
+  # ---------------------------------------------------------------------------
+  parameters:
+    # Id: el número que va en la URL, por ejemplo /authors/1
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Id del recurso (entero positivo)
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+  # ---------------------------------------------------------------------------
+  # RESPUESTAS DE ERROR COMUNES
+  # ---------------------------------------------------------------------------
+  responses:
+    # BadRequest (400): datos inválidos enviados a la API
+    BadRequest:
+      description: Datos inválidos (id incorrecto, campo obligatorio faltante, JSON mal escrito o referencia a un registro que no existe)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: El nombre es obligatorio
+    # NotFound (404): el recurso buscado no existe
+    NotFound:
+      description: El recurso no existe
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Autor no encontrado
+    # Conflict (409): el email ya existe en otro author
+    Conflict:
+      description: El email ya está registrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: El email ya está registrado
+
+  # ---------------------------------------------------------------------------
+  # SCHEMAS: los "moldes" que describen la forma de los datos
+  # ---------------------------------------------------------------------------
+  schemas:
+
+    # Author: un autor tal como lo devuelve la API (con id y fecha de creación)
+    Author:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          maxLength: 100
+          example: Ana García
+        email:
+          type: string
+          maxLength: 150
+          example: ana@example.com
+        bio:
+          type: string
+          nullable: true
+          example: Desarrolladora full-stack apasionada por Node.js
+        created_at:
+          type: string
+          format: date-time
+
+    # AuthorInput: datos que se ENVÍAN para crear o actualizar un author
+    # (POST /authors y PUT /authors/{id}). Solo name y email son obligatorios.
+    AuthorInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Ana García
+        email:
+          type: string
+          maxLength: 150
+          example: ana@example.com
+        bio:
+          type: string
+          example: Desarrolladora full-stack apasionada por Node.js
+
+    # Post: un post tal como lo devuelve la API (con id y fecha de creación)
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          maxLength: 200
+          example: Introducción a Node.js
+        content:
+          type: string
+          example: Node.js es un runtime de JavaScript...
+        author_id:
+          type: integer
+          example: 1
+        published:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+
+    # PostInput: datos que se ENVÍAN para crear o actualizar un post
+    # (POST /posts y PUT /posts/{id}). published es opcional (por defecto false).
+    PostInput:
+      type: object
+      required: [title, content, author_id]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          example: Introducción a Node.js
+        content:
+          type: string
+          example: Node.js es un runtime de JavaScript...
+        author_id:
+          type: integer
+          example: 1
+        published:
+          type: boolean
+          default: false
+
+    # PostsByAuthor: respuesta de GET /posts/author/{authorId}
+    # Devuelve el author y la lista de todos sus posts.
+    PostsByAuthor:
+      type: object
+      properties:
+        author:
+          $ref: '#/components/schemas/Author'
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+
+    # Error: formato de todos los mensajes de error de la API.
+    # Ejemplo: { "error": "Autor no encontrado" }
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+# FIN DEL ARCHIVO
