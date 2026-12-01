@@ -1,5 +1,6 @@
 const express = require('express');
 const authorsRouter = require('./routes/authors');
+const postsRouter = require('./routes/posts');
 
 const app = express();
 
@@ -10,5 +11,6 @@ app.get('/', (req, res) => {
 });
 
 app.use('/authors', authorsRouter);
+app.use('/posts', postsRouter);
 
 module.exports = app;
