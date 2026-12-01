@@ -25,4 +25,25 @@ async function getByAuthor(authorId) {
   return { author: authors[0], posts };
 }
 
-module.exports = { getAll, getById, getByAuthor };
+async function create({ title, content, author_id, published }) {
+  const { rows } = await pool.query(
+    'INSERT INTO posts (title, content, author_id, published) VALUES ($1, $2, $3, $4) RETURNING *',
+    [title, content, author_id, published ?? false]
+  );
+  return rows[0];
+}
+
+async function update(id, { title, content, author_id, published }) {
+  const { rows } = await pool.query(
+    'UPDATE posts SET title = $1, content = $2, author_id = $3, published = $4 WHERE id = $5 RETURNING *',
+    [title, content, author_id, published ?? false, id]
+  );
+  return rows[0];
+}
+
+async function remove(id) {
+  const { rowCount } = await pool.query('DELETE FROM posts WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
+module.exports = { getAll, getById, getByAuthor, create, update, remove };
