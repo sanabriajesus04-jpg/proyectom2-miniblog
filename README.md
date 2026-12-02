@@ -198,7 +198,7 @@ Ejemplo: `GET https://proyectom2-miniblog-production-5de5b10d.up.railway.app/aut
 
 | Variable | Valor |
 |---|---|
-| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}`
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 
 
 ## Uso de inteligencia artificial
@@ -219,5 +219,19 @@ Durante el desarrollo de este proyecto usé un asistente de IA (Claude, de Anthr
 - Corrí los tests (`npm test`) y validé la documentación con el validador de OpenAPI (Redocly) hasta que no quedaron errores.
 - Detecté y corregí los problemas que aparecieron en el proceso.
 - Guardé el avance con commits de Git en cada etapa.
+
+
+### Prompts utilizados
+
+Los prompts que usé compartían estas indicaciones, que mantuve durante todo el proyecto:
+
+- **Proyecto ordenado y guiado:** pedí llevar el proyecto de forma ordenada y guiada, con explicaciones claras y fáciles de leer.
+- **Trabajo prolijo:** pedí trabajar de forma prolija y ordenada, con una estructura de archivos y carpetas clara.
+- **Un paso a la vez:** pedí avanzar paso a paso, sin pasar al siguiente hasta ver la ejecución del código.
+- **Verificar los resultados:** antes de avanzar comprobaba que lo programado hiciera realmente lo solicitado, probando los endpoints, corriendo `npm test` y revisando los logs del deploy.
+
+### Cómo influyeron en el desarrollo
+
+Trabajar paso a paso y verificar cada resultado me permitió detectar y corregir los problemas en el momento, en lugar de acumularlos. Esto dejó un historial de commits pequeños y un proyecto que entiendo de principio a fin.
 
 <!-- FIN DEL ARCHIVO -->
