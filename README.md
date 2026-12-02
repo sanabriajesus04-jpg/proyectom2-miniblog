@@ -176,9 +176,30 @@ openapi.yaml    Documentación OpenAPI
 
 ## Deploy
 
-URL pública de la API: https://proyectom2-miniblog-production-5de5b10d.up.railway.app
+La API está desplegada en [Railway](https://railway.com) junto con una base de datos PostgreSQL.
+
+**URL pública:** https://proyectom2-miniblog-production-5de5b10d.up.railway.app
+
+**URL interna (dentro de la red de Railway):** `proyectom2-miniblog.railway.internal`
 
 Ejemplo: `GET https://proyectom2-miniblog-production-5de5b10d.up.railway.app/authors`
+
+### Pasos
+
+1. Subir el proyecto a GitHub (el archivo `.env` no se sube, solo `.env.example`).
+2. En Railway, crear un proyecto nuevo desde el repositorio de GitHub.
+3. Agregar un servicio de base de datos PostgreSQL al mismo proyecto.
+4. En el servicio de la API, entrar a **Variables** y crear `DATABASE_URL` con el valor `${{Postgres.DATABASE_URL}}`. Es una referencia al servicio Postgres, así la contraseña no queda escrita en ningún archivo.
+5. Crear las tablas `authors` y `posts` en la base de datos de Railway a partir de `sql/setup.sql`.
+6. En el servicio de la API, entrar a **Ajustes → Redes públicas → Generar dominio** (puerto 8080).
+7. Cada `git push` a la rama `main` dispara un nuevo despliegue automático.
+
+### Variables de entorno
+
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}`
+
 
 ## Uso de inteligencia artificial
 
