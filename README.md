@@ -176,7 +176,9 @@ openapi.yaml    Documentación OpenAPI
 
 ## Deploy
 
-URL pública de la API: pendiente de completar tras el deploy en Railway.
+URL pública de la API: https://proyectom2-miniblog-production-5de5b10d.up.railway.app
+
+Ejemplo: `GET https://proyectom2-miniblog-production-5de5b10d.up.railway.app/authors`
 
 ## Uso de inteligencia artificial
 
