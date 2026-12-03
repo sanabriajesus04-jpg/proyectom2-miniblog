@@ -1,7 +1,9 @@
+// ===== Imports =====
 const request = require('supertest');
 const app = require('../src/app');
 const pool = require('../src/db');
 
+// ===== Datos compartidos =====
 // Email único por ejecución, para que los tests se puedan repetir sin choques
 const unique = Date.now();
 const testEmail = `test-${unique}@example.com`;
@@ -9,6 +11,7 @@ const testEmail = `test-${unique}@example.com`;
 let authorId;
 let postId;
 
+// ===== Limpieza final =====
 afterAll(async () => {
   // Borrar el author de prueba también borra sus posts (ON DELETE CASCADE)
   if (authorId) {
@@ -17,6 +20,7 @@ afterAll(async () => {
   await pool.end();
 });
 
+// ===== Authors =====
 describe('Authors', () => {
   test('POST /authors crea un author (201)', async () => {
     const res = await request(app)
@@ -110,6 +114,7 @@ describe('Authors', () => {
   });
 });
 
+// ===== Posts =====
 describe('Posts', () => {
   test('POST /posts crea un post (201)', async () => {
     const res = await request(app)
@@ -214,6 +219,85 @@ describe('Posts', () => {
   });
 });
 
+// ===== Comments =====
+describe('Comments', () => {
+  let commentPostId;
+
+  beforeAll(async () => {
+    // Se crea un post propio para que estos tests no dependan de los de Posts
+    const res = await request(app)
+      .post('/posts')
+      .send({ title: 'Post para comments', content: 'Contenido de prueba', author_id: authorId });
+
+    commentPostId = res.body.id;
+  });
+
+  test('POST /posts/:id/comments crea un comment (201)', async () => {
+    const res = await request(app)
+      .post(`/posts/${commentPostId}/comments`)
+      .send({ content: 'Comentario de prueba', author_id: authorId });
+
+    expect(res.status).toBe(201);
+    expect(res.body.content).toBe('Comentario de prueba');
+    expect(res.body.post_id).toBe(commentPostId);
+    expect(res.body.author_id).toBe(authorId);
+  });
+
+  test('GET /posts/:id/comments devuelve los comments del post (200)', async () => {
+    const res = await request(app).get(`/posts/${commentPostId}/comments`);
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].content).toBe('Comentario de prueba');
+  });
+
+  test('POST /posts/:id/comments sin contenido responde 400', async () => {
+    const res = await request(app)
+      .post(`/posts/${commentPostId}/comments`)
+      .send({ content: '', author_id: authorId });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('POST /posts/:id/comments sin author_id responde 400', async () => {
+    const res = await request(app)
+      .post(`/posts/${commentPostId}/comments`)
+      .send({ content: 'Sin autor' });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('POST /posts/:id/comments con author_id inexistente responde 400', async () => {
+    const res = await request(app)
+      .post(`/posts/${commentPostId}/comments`)
+      .send({ content: 'Autor fantasma', author_id: 999999 });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('POST /posts/:id/comments en un post inexistente responde 404', async () => {
+    const res = await request(app)
+      .post('/posts/999999/comments')
+      .send({ content: 'Nadie lo lee', author_id: authorId });
+
+    expect(res.status).toBe(404);
+  });
+
+  test('GET /posts/:id/comments de un post inexistente responde 404', async () => {
+    const res = await request(app).get('/posts/999999/comments');
+
+    expect(res.status).toBe(404);
+  });
+
+  test('GET /posts/:id/comments con id inválido responde 400', async () => {
+    const res = await request(app).get('/posts/abc/comments');
+
+    expect(res.status).toBe(400);
+  });
+});
+
+// ===== Recursos inexistentes =====
 describe('Recursos inexistentes', () => {
   test('DELETE /posts/:id inexistente responde 404', async () => {
     const res = await request(app).delete('/posts/999999');
@@ -228,7 +312,7 @@ describe('Recursos inexistentes', () => {
   });
 });
 
-
+// ===== Errores generales =====
 describe('Errores generales', () => {
   test('POST /authors con JSON mal formado responde 400', async () => {
     const res = await request(app)
