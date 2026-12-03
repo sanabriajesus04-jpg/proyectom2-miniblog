@@ -1,6 +1,6 @@
 # =============================================================================
 # API MiniBlog - Documentación OpenAPI 3.0
-# Describe todas las rutas de la API de authors y posts.
+# Describe todas las rutas de la API de authors, posts y comments.
 # Estructura del archivo:
 #   1. info / servers / security : datos generales de la API
 #   2. paths                     : las rutas (endpoints)
@@ -13,14 +13,15 @@ openapi: 3.0.3
 # -----------------------------------------------------------------------------
 info:
   title: API MiniBlog
-  description: API REST para gestionar autores (authors) y publicaciones (posts) de un blog.
+  description: API REST para gestionar autores (authors), publicaciones (posts) y comentarios (comments) de un blog.
   version: 1.0.0
 
-# Dirección donde corre la API. Cuando hagas el deploy en Railway,
-# agrega aquí otro servidor con la URL pública.
+# Direcciones donde corre la API: el servidor local y el deploy público en Railway.
 servers:
   - url: http://localhost:3000
     description: Servidor local
+  - url: https://proyectom2-miniblog-production-5de5b10d.up.railway.app
+    description: Servidor público en Railway
 
 # La API no usa autenticación (login), por eso la lista va vacía.
 security: []
@@ -131,9 +132,9 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-    # DELETE /authors/{id} : elimina un author y, en cascada, sus posts
+    # DELETE /authors/{id} : elimina un author y, en cascada, sus posts y comments
     delete:
-      summary: Eliminar un author (también elimina sus posts)
+      summary: Eliminar un author (también elimina sus posts y comments)
       tags: [Authors]
       responses:
         '204':
@@ -251,9 +252,9 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
-    # DELETE /posts/{id} : elimina un post
+    # DELETE /posts/{id} : elimina un post y, en cascada, sus comments
     delete:
-      summary: Eliminar un post
+      summary: Eliminar un post (también elimina sus comments)
       tags: [Posts]
       responses:
         '204':
@@ -262,6 +263,70 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------------------
+  # COMMENTS: listar los comments de un post y crear uno nuevo
+  # ---------------------------------------------------------------------------
+  /posts/{id}/comments:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id del post al que pertenecen los comments (entero positivo)
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+    # GET /posts/{id}/comments : lista los comments de un post
+    get:
+      summary: Listar los comments de un post
+      tags: [Comments]
+      responses:
+        '200':
+          description: Lista de comments del post (vacía si todavía no tiene)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: El post no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Post no encontrado
+    # POST /posts/{id}/comments : crea un comment en un post (content y author_id obligatorios)
+    post:
+      summary: Crear un comment en un post
+      tags: [Comments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: Comment creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: El post no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Post no encontrado
 
 # =============================================================================
 # 3. COMPONENTES REUTILIZABLES
@@ -405,6 +470,39 @@ components:
         published:
           type: boolean
           default: false
+
+    # Comment: un comment tal como lo devuelve la API (con id y fecha de creación)
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        post_id:
+          type: integer
+          example: 1
+        author_id:
+          type: integer
+          example: 2
+        content:
+          type: string
+          example: Muy buena introducción, gracias por compartirla.
+        created_at:
+          type: string
+          format: date-time
+
+    # CommentInput: datos que se ENVÍAN para crear un comment
+    # (POST /posts/{id}/comments). El post sale de la URL; content y author_id son obligatorios.
+    CommentInput:
+      type: object
+      required: [content, author_id]
+      properties:
+        content:
+          type: string
+          example: Muy buena introducción, gracias por compartirla.
+        author_id:
+          type: integer
+          example: 2
 
     # PostsByAuthor: respuesta de GET /posts/author/{authorId}
     # Devuelve el author y la lista de todos sus posts.
