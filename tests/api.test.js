@@ -135,6 +135,79 @@ describe('Posts', () => {
     expect(res.status).toBe(400);
   });
 
+  
+  test('GET /posts devuelve la lista de posts (200)', async () => {
+    const res = await request(app).get('/posts');
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body.some((post) => post.id === postId)).toBe(true);
+  });
+
+  test('GET /posts/:id devuelve el post creado (200)', async () => {
+    const res = await request(app).get(`/posts/${postId}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe('Post de prueba');
+  });
+
+  test('GET /posts/author/:authorId devuelve el author con sus posts (200)', async () => {
+    const res = await request(app).get(`/posts/author/${authorId}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.author.id).toBe(authorId);
+    expect(res.body.posts.some((post) => post.id === postId)).toBe(true);
+  });
+
+  test('PUT /posts/:id actualiza el post (200)', async () => {
+    const res = await request(app)
+      .put(`/posts/${postId}`)
+      .send({
+        title: 'Post actualizado',
+        content: 'Contenido actualizado',
+        author_id: authorId,
+        published: false,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe('Post actualizado');
+    expect(res.body.published).toBe(false);
+  });
+
+  test('GET /posts/:id inexistente responde 404', async () => {
+    const res = await request(app).get('/posts/999999');
+
+    expect(res.status).toBe(404);
+  });
+
+  test('GET /posts/:id con id inválido responde 400', async () => {
+    const res = await request(app).get('/posts/abc');
+
+    expect(res.status).toBe(400);
+  });
+
+  test('GET /posts/author/:authorId inexistente responde 404', async () => {
+    const res = await request(app).get('/posts/author/999999');
+
+    expect(res.status).toBe(404);
+  });
+
+  test('POST /posts con author_id inexistente responde 400', async () => {
+    const res = await request(app)
+      .post('/posts')
+      .send({ title: 'Post huérfano', content: 'Algo', author_id: 999999 });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('PUT /posts/:id inexistente responde 404', async () => {
+    const res = await request(app)
+      .put('/posts/999999')
+      .send({ title: 'Nada', content: 'Nada', author_id: authorId });
+
+    expect(res.status).toBe(404);
+  });
+
   test('DELETE /posts/:id elimina el post (204)', async () => {
     const res = await request(app).delete(`/posts/${postId}`);
 
