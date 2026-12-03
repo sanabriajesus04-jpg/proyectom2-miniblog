@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 const authorsRouter = require('./routes/authors');
 const postsRouter = require('./routes/posts');
 const commentsRouter = require('./routes/comments');
@@ -6,6 +7,7 @@ const { notFound, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
 
+app.use(cors());
 app.use(express.json());
 
 app.get('/', (req, res) => {
