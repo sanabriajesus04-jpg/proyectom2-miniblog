@@ -17,6 +17,16 @@ function errorHandler(err, req, res, next) {
     return res.status(400).json({ error: 'Referencia inválida: el registro relacionado no existe' });
   }
 
+  // 22001: texto más largo que el límite de la columna (por ejemplo, un name de más de 100 caracteres)
+  if (err.code === '22001') {
+    return res.status(400).json({ error: 'Algún campo supera la longitud máxima permitida' });
+  }
+
+  // 22003: número fuera del rango permitido (por ejemplo, un id mayor al máximo de integer)
+  if (err.code === '22003') {
+    return res.status(400).json({ error: 'Algún número está fuera del rango permitido' });
+  }
+
   console.error(err);
   res.status(500).json({ error: 'Error interno del servidor' });
 }

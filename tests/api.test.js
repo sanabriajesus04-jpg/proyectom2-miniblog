@@ -337,4 +337,19 @@ describe('Errores generales', () => {
     expect(res.status).toBe(200);
     expect(res.body.mensaje).toBe('API MiniBlog funcionando');
   });
+
+  
+  test('POST /authors con nombre de más de 100 caracteres responde 400', async () => {
+    const res = await request(app)
+      .post('/authors')
+      .send({ name: 'a'.repeat(101), email: `nombre-largo-${unique}@example.com` });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('GET /authors/:id con id fuera del rango de integer responde 400', async () => {
+    const res = await request(app).get('/authors/99999999999');
+
+    expect(res.status).toBe(400);
+  });
 });
