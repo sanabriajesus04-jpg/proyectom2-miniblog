@@ -1,6 +1,6 @@
 # API MiniBlog
 
-API REST para gestionar autores (authors) y publicaciones (posts) de un blog. Proyecto Integrador del módulo 2.
+API REST para gestionar autores (authors), publicaciones (posts) y comentarios (comments) de un blog. Proyecto Integrador del módulo 2.
 
 ## Tecnologías
 
@@ -51,19 +51,25 @@ DATABASE_URL=postgresql://postgres:tu_password@localhost:5432/miniblog
 ## Base de datos
 
 1. Crear la base de datos `miniblog` en PostgreSQL.
-2. Ejecutar el script que crea las tablas (`authors` y `posts`):
+2. Ejecutar el script que crea las tablas (`authors`, `posts` y `comments`):
 
 ```bash
 psql -U postgres -d miniblog -f sql/setup.sql
 ```
 
-3. Opcional: cargar datos de ejemplo:
+3. Opcional: cargar datos de ejemplo (authors, posts y comments). El script se puede ejecutar más de una vez sin duplicar datos:
 
 ```bash
 psql -U postgres -d miniblog -f sql/seed.sql
 ```
 
 Atención: `sql/setup.sql` borra las tablas si ya existen y las vuelve a crear.
+
+Si ya tenés una base con `authors` y `posts` y solo querés agregar la tabla `comments` **sin borrar datos**, usá este script. También se puede ejecutar más de una vez:
+
+```bash
+psql -U postgres -d miniblog -f sql/add_comments.sql
+```
 
 ## Ejecución
 
@@ -91,7 +97,7 @@ El servidor queda disponible en `http://localhost:3000`.
 | GET | `/authors/:id` | Obtener un author por id |
 | POST | `/authors` | Crear un author |
 | PUT | `/authors/:id` | Actualizar un author |
-| DELETE | `/authors/:id` | Eliminar un author (y sus posts) |
+| DELETE | `/authors/:id` | Eliminar un author (y sus posts y comments) |
 
 ### Posts
 
@@ -102,7 +108,14 @@ El servidor queda disponible en `http://localhost:3000`.
 | GET | `/posts/author/:authorId` | Obtener un author con todos sus posts |
 | POST | `/posts` | Crear un post |
 | PUT | `/posts/:id` | Actualizar un post |
-| DELETE | `/posts/:id` | Eliminar un post |
+| DELETE | `/posts/:id` | Eliminar un post (y sus comments) |
+
+### Comments
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/posts/:id/comments` | Listar los comments de un post |
+| POST | `/posts/:id/comments` | Crear un comment en un post |
 
 ### Ejemplos de datos
 
@@ -127,6 +140,15 @@ Crear un post (`title`, `content` y `author_id` son obligatorios; `published` es
 }
 ```
 
+Crear un comment en el post `:id` (`content` y `author_id` son obligatorios):
+
+```json
+{
+  "content": "Muy buena introducción, gracias por compartirla.",
+  "author_id": 2
+}
+```
+
 ## Códigos de respuesta
 
 | Código | Significado |
@@ -147,27 +169,32 @@ Todos los errores tienen este formato:
 
 ## Tests
 
-Los tests usan Jest y supertest, y se conectan a la base de datos configurada en `.env`. Cada test crea sus propios datos y los elimina al final.
+Los tests usan Jest y supertest, y se conectan a la base de datos configurada en `.env`. Usá una base local de pruebas, no la de Railway. Los datos de prueba se crean con un email único por ejecución y se eliminan al final (al borrar el author de prueba se borran también sus posts y comments por `ON DELETE CASCADE`).
 
 ```bash
 npm test
 ```
 
-Cubren: crear author, obtener author, email repetido (409), crear post, post sin título (400), eliminar post y eliminar recursos inexistentes (404).
+Son 38 tests que cubren:
+
+- **Authors:** crear, listar, obtener, actualizar y eliminar (200, 201 y 204), email repetido (409), id inválido (400), campos obligatorios faltantes (400) e inexistentes (404).
+- **Posts:** crear, listar, obtener, actualizar, eliminar y obtener un author con sus posts, más los casos de error (400 y 404).
+- **Comments:** crear y listar los comments de un post, contenido o `author_id` faltante o inexistente (400), post inexistente (404) e id inválido (400).
+- **Errores generales:** JSON mal formado (400), ruta inexistente (404), texto demasiado largo (400), id fuera del rango de integer (400) y la ruta raíz.
 
 ## Documentación de la API
 
-La documentación completa está en el archivo [`openapi.yaml`](openapi.yaml) (OpenAPI 3.0). Se puede abrir en [Swagger Editor](https://editor.swagger.io/) pegando su contenido.
+La documentación completa de authors, posts y comments está en el archivo [`openapi.yaml`](openapi.yaml) (OpenAPI 3.0). Incluye el servidor local y el servidor público de Railway. Se puede abrir en [Swagger Editor](https://editor.swagger.io/) pegando su contenido.
 
 ## Estructura del proyecto
 
 ```
-sql/            Scripts de la base de datos (setup.sql y seed.sql)
+sql/            Scripts de la base de datos (setup.sql, seed.sql y add_comments.sql)
 src/
   app.js        Configuración de Express y rutas
   server.js     Arranque del servidor
   db/           Conexión a PostgreSQL
-  routes/       Rutas de authors y posts (validaciones)
+  routes/       Rutas de authors, posts y comments (validaciones)
   services/     Consultas a la base de datos
   middlewares/  Manejo de errores
 tests/          Tests de la API
@@ -190,7 +217,7 @@ Ejemplo: `GET https://proyectom2-miniblog-production-5de5b10d.up.railway.app/aut
 2. En Railway, crear un proyecto nuevo desde el repositorio de GitHub.
 3. Agregar un servicio de base de datos PostgreSQL al mismo proyecto.
 4. En el servicio de la API, entrar a **Variables** y crear `DATABASE_URL` con el valor `${{Postgres.DATABASE_URL}}`. Es una referencia al servicio Postgres, así la contraseña no queda escrita en ningún archivo.
-5. Crear las tablas `authors` y `posts` en la base de datos de Railway a partir de `sql/setup.sql`.
+5. Crear las tablas `authors`, `posts` y `comments` en la base de datos de Railway a partir de `sql/setup.sql`. Si la base ya tiene datos y solo falta la tabla `comments`, ejecutar `sql/add_comments.sql`: no borra nada y se puede correr más de una vez.
 6. En el servicio de la API, entrar a **Ajustes → Redes públicas → Generar dominio** (puerto 8080).
 7. Cada `git push` a la rama `main` dispara un nuevo despliegue automático.
 
