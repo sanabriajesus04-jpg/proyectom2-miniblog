@@ -135,7 +135,6 @@ describe('Posts', () => {
     expect(res.status).toBe(400);
   });
 
-  
   test('GET /posts devuelve la lista de posts (200)', async () => {
     const res = await request(app).get('/posts');
 
@@ -226,5 +225,32 @@ describe('Recursos inexistentes', () => {
     const res = await request(app).delete('/authors/999999');
 
     expect(res.status).toBe(404);
+  });
+});
+
+
+describe('Errores generales', () => {
+  test('POST /authors con JSON mal formado responde 400', async () => {
+    const res = await request(app)
+      .post('/authors')
+      .set('Content-Type', 'application/json')
+      .send('{"name": "JSON sin cerrar"');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('JSON inválido');
+  });
+
+  test('GET a una ruta inexistente responde 404', async () => {
+    const res = await request(app).get('/ruta-que-no-existe');
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('Ruta no encontrada');
+  });
+
+  test('GET / indica que la API funciona (200)', async () => {
+    const res = await request(app).get('/');
+
+    expect(res.status).toBe(200);
+    expect(res.body.mensaje).toBe('API MiniBlog funcionando');
   });
 });
